@@ -1,0 +1,193 @@
+import javax.swing.*;
+import java.awt.*;
+import java.util.ArrayList;
+
+abstract class AbstractBank {
+    abstract void addCustomer(String name, int accountNumber, double balance);
+    abstract void deleteCustomer(int accountNumber);
+    abstract void showCustomers();
+    abstract void deposit(int accountNumber, double amount);
+    abstract void withdraw(int accountNumber, double amount);
+    abstract String getStatistics();
+}
+
+class CustomerNode {
+    String name;
+    int accountNumber;
+    double balance;
+    boolean completed;
+
+    CustomerNode(String name, int accountNumber, double balance) {
+        this.name = name;
+        this.accountNumber = accountNumber;
+        this.balance = balance;
+        this.completed = false;
+    }
+}
+
+class BankList extends AbstractBank {
+    private final ArrayList<CustomerNode> customers = new ArrayList<>();
+
+    public void addCustomer(String name, int accountNumber, double balance) {
+        customers.add(new CustomerNode(name, accountNumber, balance));
+        JOptionPane.showMessageDialog(null, "Customer added successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public void deleteCustomer(int accountNumber) {
+        boolean removed = customers.removeIf(c -> c.accountNumber == accountNumber);
+        if (removed) JOptionPane.showMessageDialog(null, "Customer deleted successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+        else JOptionPane.showMessageDialog(null, "Customer not found!", "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public void showCustomers() {
+        if (customers.isEmpty()) {
+            JOptionPane.showMessageDialog(null, "No customers available!");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (CustomerNode c : customers) {
+            sb.append("Name: ").append(c.name)
+              .append(", Account: ").append(c.accountNumber)
+              .append(", Balance: ").append(c.balance).append("\n");
+        }
+        JTextArea textArea = new JTextArea(sb.toString());
+        textArea.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        textArea.setEditable(false);
+        JScrollPane scrollPane = new JScrollPane(textArea);
+        scrollPane.setPreferredSize(new Dimension(350, 200));
+        JOptionPane.showMessageDialog(null, scrollPane, "Customer List", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public void deposit(int accountNumber, double amount) {
+        for (CustomerNode c : customers) {
+            if (c.accountNumber == accountNumber) {
+                c.balance += amount;
+                c.completed = true;
+                JOptionPane.showMessageDialog(null, "Deposit successful! New balance: " + c.balance, "Success", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+        }
+        JOptionPane.showMessageDialog(null, "Account not found!", "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public void withdraw(int accountNumber, double amount) {
+        for (CustomerNode c : customers) {
+            if (c.accountNumber == accountNumber) {
+                if (amount > c.balance) {
+                    JOptionPane.showMessageDialog(null, "Insufficient balance!", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                c.balance -= amount;
+                c.completed = true;
+                JOptionPane.showMessageDialog(null, "Withdrawal successful! New balance: " + c.balance, "Success", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+        }
+        JOptionPane.showMessageDialog(null, "Account not found!", "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public String getStatistics() {
+        int total = customers.size(), completed = 0, pending = 0;
+        for (CustomerNode c : customers) {
+            if (c.completed) completed++; else pending++;
+        }
+        return "Total Customers: " + total +
+                "\nCompleted Transactions: " + completed +
+                "\nPending Transactions: " + pending;
+    }
+}
+
+public class AnanthaBankGUIRefined extends JFrame {
+    private final AbstractBank bank = new BankList();
+
+    public AnanthaBankGUIRefined() {
+        setTitle("Anantha's Bank");
+        setSize(400, 420);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new GridLayout(7, 1, 10, 10));
+        getContentPane().setBackground(new Color(245, 245, 245)); // soft gray background
+
+        Font btnFont = new Font("SansSerif", Font.PLAIN, 16);
+        Color btnColor = new Color(200, 220, 240); // soft pastel blue
+
+        JButton addBtn = new JButton("Add Customer");
+        JButton delBtn = new JButton("Delete Customer");
+        JButton viewBtn = new JButton("View Customers");
+        JButton depositBtn = new JButton("Deposit");
+        JButton withdrawBtn = new JButton("Withdraw");
+        JButton statsBtn = new JButton("View Statistics");
+        JButton exitBtn = new JButton("Exit");
+
+        JButton[] buttons = {addBtn, delBtn, viewBtn, depositBtn, withdrawBtn, statsBtn, exitBtn};
+        for (JButton b : buttons) {
+            b.setFont(btnFont);
+            b.setBackground(btnColor);
+            b.setFocusPainted(false);
+            add(b);
+        }
+
+        addBtn.addActionListener(e -> {
+            JTextField nameField = new JTextField();
+            JTextField accField = new JTextField();
+            JTextField balField = new JTextField();
+            Object[] message = {
+                    "Name:", nameField,
+                    "Account Number:", accField,
+                    "Initial Balance:", balField
+            };
+            int option = JOptionPane.showConfirmDialog(this, message, "Add Customer", JOptionPane.OK_CANCEL_OPTION);
+            if (option == JOptionPane.OK_OPTION) {
+                bank.addCustomer(nameField.getText(),
+                        Integer.parseInt(accField.getText()),
+                        Double.parseDouble(balField.getText()));
+            }
+        });
+
+        delBtn.addActionListener(e -> {
+            String acc = JOptionPane.showInputDialog("Enter Account Number to Delete:");
+            if (acc != null) bank.deleteCustomer(Integer.parseInt(acc));
+        });
+
+        viewBtn.addActionListener(e -> bank.showCustomers());
+
+        depositBtn.addActionListener(e -> {
+            JTextField accField = new JTextField();
+            JTextField amtField = new JTextField();
+            Object[] message = {"Account Number:", accField, "Deposit Amount:", amtField};
+            int option = JOptionPane.showConfirmDialog(this, message, "Deposit", JOptionPane.OK_CANCEL_OPTION);
+            if (option == JOptionPane.OK_OPTION)
+                bank.deposit(Integer.parseInt(accField.getText()), Double.parseDouble(amtField.getText()));
+        });
+
+        withdrawBtn.addActionListener(e -> {
+            JTextField accField = new JTextField();
+            JTextField amtField = new JTextField();
+            Object[] message = {"Account Number:", accField, "Withdrawal Amount:", amtField};
+            int option = JOptionPane.showConfirmDialog(this, message, "Withdraw", JOptionPane.OK_CANCEL_OPTION);
+            if (option == JOptionPane.OK_OPTION)
+                bank.withdraw(Integer.parseInt(accField.getText()), Double.parseDouble(amtField.getText()));
+        });
+
+        statsBtn.addActionListener(e -> JOptionPane.showMessageDialog(this, bank.getStatistics(), "Bank Statistics", JOptionPane.INFORMATION_MESSAGE));
+
+        exitBtn.addActionListener(e -> System.exit(0));
+    }
+
+    public static void main(String[] args) {
+        String username = "Anantha";
+        String password = "happy";
+
+        String user = JOptionPane.showInputDialog("Enter Username:");
+        String pass = JOptionPane.showInputDialog("Enter Password:");
+
+        if (!username.equals(user) || !password.equals(pass)) {
+            JOptionPane.showMessageDialog(null, "Invalid login!", "Error", JOptionPane.ERROR_MESSAGE);
+            System.exit(0);
+        }
+
+        SwingUtilities.invokeLater(() -> {
+            AnanthaBankGUIRefined frame = new AnanthaBankGUIRefined();
+            frame.setVisible(true);
+        });
+    }
+}
